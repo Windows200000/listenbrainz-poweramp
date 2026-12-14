@@ -201,7 +201,7 @@ public class PlayerService extends Service {
                 Store s = Store.get(this);
                 if (c.meta.usable()) {
                     s.insert(c.startedAt / 1000, c.meta.artist, c.meta.title, c.meta.album, played, c.meta.durMs,
-                            c.meta.toTrackMetadata(this).toString(), raw.toString(), Store.PENDING, null);
+                            c.meta.toTrackMetadata(this, played).toString(), raw.toString(), Store.PENDING, null);
                     Log.i(TAG, "listen recorded: " + c.meta.artist + " - " + c.meta.title
                             + " [" + c.meta.tagSource + "]");
                     Uploader.kick(this);

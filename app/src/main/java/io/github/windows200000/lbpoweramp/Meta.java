@@ -25,7 +25,9 @@ final class Meta {
     String title, artist, album, albumArtist, genre, date, isrc, recordingMbid, releaseMbid, path;
     int trackNo = -1;
     long durMs = -1;
+    String releaseGroupMbid, trackMbid, label, originUrl;
     final List<String> artistMbids = new ArrayList<>();
+    final List<String> workMbids = new ArrayList<>();
     JSONObject rawTrack = new JSONObject();   // full Poweramp track bundle (kept locally)
     JSONObject fileTags = new JSONObject();   // tags found in the file (kept locally)
     String tagSource = "poweramp";
@@ -84,6 +86,13 @@ final class Meta {
             isrc = first(tags, "ISRC");
             recordingMbid = first(tags, "MUSICBRAINZ_TRACKID", "MUSICBRAINZ_RECORDINGID");
             releaseMbid = first(tags, "MUSICBRAINZ_ALBUMID", "MUSICBRAINZ_RELEASEID");
+            releaseGroupMbid = first(tags, "MUSICBRAINZ_RELEASEGROUPID");
+            trackMbid = first(tags, "MUSICBRAINZ_RELEASETRACKID");
+            label = first(tags, "LABEL", "ORGANIZATION", "PUBLISHER");
+            String u = first(tags, "PURL", "URL", "WEBPAGE");
+            if (u != null && u.startsWith("http")) originUrl = u;
+            List<String> wm = tags.get("MUSICBRAINZ_WORKID");
+            if (wm != null) workMbids.addAll(wm);
             List<String> am = tags.get("MUSICBRAINZ_ARTISTID");
             if (am != null) artistMbids.addAll(am);
         } catch (Exception ignored) {
@@ -126,7 +135,9 @@ final class Meta {
     }
 
     /** ListenBrainz track_metadata. The local path is deliberately NOT included (profiles are public). */
-    JSONObject toTrackMetadata(Context ctx) throws JSONException {
+    JSONObject toTrackMetadata(Context ctx) throws JSONException { return toTrackMetadata(ctx, -1); }
+
+    JSONObject toTrackMetadata(Context ctx, long playedMs) throws JSONException {
         JSONObject tm = new JSONObject();
         tm.put("artist_name", artist);
         tm.put("track_name", title);
@@ -138,11 +149,26 @@ final class Meta {
         ai.put("submission_client", "listenbrainz-poweramp (Windows200000 fork)");
         ai.put("submission_client_version", VERSION);
         if (durMs > 0) ai.put("duration_ms", durMs);
-        if (trackNo > 0) ai.put("tracknumber", trackNo);
+        if (trackNo > 0) ai.put("tracknumber", String.valueOf(trackNo));
+        if (playedMs > 0) ai.put("duration_played_ms", playedMs);
         if (!isEmpty(albumArtist) && !albumArtist.equals(artist)) ai.put("release_artist_name", albumArtist);
         if (!isEmpty(isrc)) ai.put("isrc", isrc);
         if (!isEmpty(recordingMbid)) ai.put("recording_mbid", recordingMbid);
         if (!isEmpty(releaseMbid)) ai.put("release_mbid", releaseMbid);
+        if (!isEmpty(releaseGroupMbid)) ai.put("release_group_mbid", releaseGroupMbid);
+        if (!isEmpty(trackMbid)) ai.put("track_mbid", trackMbid);
+        if (!workMbids.isEmpty()) ai.put("work_mbids", new JSONArray(workMbids));
+        if (!isEmpty(label)) ai.put("label", label);
+        if (!isEmpty(originUrl)) {
+            ai.put("origin_url", originUrl);
+            String host = android.net.Uri.parse(originUrl).getHost();
+            if (host != null) {
+                host = host.toLowerCase(Locale.ROOT);
+                if (host.endsWith("youtube.com") || host.equals("youtu.be")) ai.put("music_service", host.startsWith("music.") ? "music.youtube.com" : "youtube.com");
+                else if (host.endsWith("bandcamp.com")) ai.put("music_service", "bandcamp.com");
+                else if (host.endsWith("soundcloud.com")) ai.put("music_service", "soundcloud.com");
+            }
+        }
         if (!artistMbids.isEmpty()) ai.put("artist_mbids", new JSONArray(artistMbids));
         if (!isEmpty(genre)) {
             JSONArray tags = new JSONArray();
