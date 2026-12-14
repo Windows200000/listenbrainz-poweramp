@@ -159,16 +159,8 @@ final class Meta {
         if (!isEmpty(trackMbid)) ai.put("track_mbid", trackMbid);
         if (!workMbids.isEmpty()) ai.put("work_mbids", new JSONArray(workMbids));
         if (!isEmpty(label)) ai.put("label", label);
-        if (!isEmpty(originUrl)) {
-            ai.put("origin_url", originUrl);
-            String host = android.net.Uri.parse(originUrl).getHost();
-            if (host != null) {
-                host = host.toLowerCase(Locale.ROOT);
-                if (host.endsWith("youtube.com") || host.equals("youtu.be")) ai.put("music_service", host.startsWith("music.") ? "music.youtube.com" : "youtube.com");
-                else if (host.endsWith("bandcamp.com")) ai.put("music_service", "bandcamp.com");
-                else if (host.endsWith("soundcloud.com")) ai.put("music_service", "soundcloud.com");
-            }
-        }
+        // originUrl (the file's download source) stays local: sending it with music_service would claim the
+        // listen happened on that service, but it was played from a local file in Poweramp.
         if (!artistMbids.isEmpty()) ai.put("artist_mbids", new JSONArray(artistMbids));
         if (!isEmpty(genre)) {
             JSONArray tags = new JSONArray();
